@@ -32,7 +32,7 @@ type Frame = {
 };
 
 function kitKey(kit?: KitChoice) {
-  return kit ? `${kit.color}.${kit.secondary}.${kit.pattern}` : "";
+  return kit ? `${kit.color}.${kit.secondary}.${kit.pattern}.${kit.text ?? ""}` : "";
 }
 
 function clockLabel(event: MatchEvent) {
@@ -79,7 +79,6 @@ function MatchPitchView({ home, away, scorers, youId, onReveal, onClock, onCompl
   const ballRef = useRef<HTMLDivElement>(null);
   const captionRef = useRef<HTMLParagraphElement>(null);
   const flashRef = useRef<HTMLDivElement>(null);
-  const attackRef = useRef<HTMLSpanElement>(null);
   const leftNameRef = useRef<HTMLDivElement>(null);
   const rightNameRef = useRef<HTMLDivElement>(null);
   const playerRefs = useRef(new Map<string, HTMLDivElement>());
@@ -168,9 +167,6 @@ function MatchPitchView({ home, away, scorers, youId, onReveal, onClock, onCompl
       }
       if (f.secondHalf !== lastHalf) {
         lastHalf = f.secondHalf;
-        if (attackRef.current) {
-          attackRef.current.textContent = f.secondHalf ? "Home attacks left" : "Home attacks right";
-        }
         const sides = sidesRef.current;
         if (leftNameRef.current && rightNameRef.current) {
           leftNameRef.current.textContent = f.secondHalf ? sides.away : sides.home;
@@ -334,30 +330,26 @@ function MatchPitchView({ home, away, scorers, youId, onReveal, onClock, onCompl
           {away.name}
         </div>
       </div>
-      <div className="mt-2 flex items-center justify-between text-[11px] uppercase tracking-[0.2em] text-emerald-100/50">
-        <span ref={attackRef}>Home attacks right</span>
-        <div className="flex items-center gap-2">
-          {!frame.done ? (
-            <button
-              type="button"
-              onClick={skip}
-              className="rounded-full bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-white/80 hover:text-white"
-            >
-              Skip
-            </button>
-          ) : (
-            <span>Full time</span>
-          )}
+      <div className="mt-2 flex items-center justify-center gap-2 text-[11px] uppercase tracking-[0.2em] text-emerald-100/50">
+        {!frame.done ? (
           <button
             type="button"
-            onClick={() => setMatchSfxMuted(soundOn)}
+            onClick={skip}
             className="rounded-full bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-white/80 hover:text-white"
-            aria-pressed={soundOn}
           >
-            {soundOn ? "Sound" : "Muted"}
+            Skip
           </button>
-        </div>
-        <span>Three-letter names</span>
+        ) : (
+          <span>Full time</span>
+        )}
+        <button
+          type="button"
+          onClick={() => setMatchSfxMuted(soundOn)}
+          className="rounded-full bg-white/10 px-3 py-1 text-[10px] font-semibold uppercase tracking-widest text-white/80 hover:text-white"
+          aria-pressed={soundOn}
+        >
+          {soundOn ? "Sound off" : "Sound on"}
+        </button>
       </div>
     </div>
   );

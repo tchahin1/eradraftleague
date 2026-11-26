@@ -66,7 +66,7 @@ export function KitFace({ kit, fallback, className = "", title, children }: Prop
       className={`relative inline-flex items-center justify-center overflow-hidden rounded-full ${className}`}
       style={{ backgroundColor: style.primary, color: style.text }}
       title={title}
-      data-kit={`${choice.color}.${choice.secondary}.${choice.pattern}`}
+      data-kit={`${choice.color}.${choice.secondary}.${choice.pattern}.${choice.text ?? "auto"}`}
     >
       <PatternSvg pattern={choice.pattern} primary={style.primary} secondary={style.secondary} />
       <span className="relative z-10">{children}</span>

@@ -3,6 +3,7 @@
 import {
   KIT_COLORS,
   KIT_PATTERNS,
+  kitTextId,
   kitsClash,
   type KitChoice,
   type KitColorId,
@@ -67,6 +68,7 @@ export function KitPicker({ kit, onChange, opponentKit }: Props) {
       </div>
       <ColorRow label="Main colour" selected={kit.color} onPick={(color) => onChange({ color })} />
       <ColorRow label="Pattern colour" selected={kit.secondary} onPick={pickSecondary} />
+      <ColorRow label="Text colour" selected={kitTextId(kit)} onPick={(text) => onChange({ text })} />
       <div className="flex flex-col gap-1.5">
         <p className="text-[10px] font-semibold uppercase tracking-[0.2em] text-emerald-100/55">
           Pattern · click one

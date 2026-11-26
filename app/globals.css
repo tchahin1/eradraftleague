@@ -126,17 +126,38 @@ button {
 }
 
 .league-card {
+  --card-logo-size: 142%;
+  --card-logo-pos: center;
   position: relative;
   overflow: hidden;
   border: 1px solid rgb(255 255 255 / 0.12);
-  background: color-mix(in srgb, var(--card-wash) 86%, transparent);
+  background-color: var(--card-wash);
   box-shadow: inset 5px 0 0 var(--card-accent);
   transform: translateY(0) scale(1);
   transition:
     transform 280ms ease,
     border-color 280ms ease,
-    background-color 280ms ease,
     box-shadow 280ms ease;
+}
+
+.league-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background-image: var(--card-logo);
+  background-position: var(--card-logo-pos);
+  background-repeat: no-repeat;
+  background-size: var(--card-logo-size);
+  opacity: 0.4;
+  pointer-events: none;
+  -webkit-mask-image: radial-gradient(ellipse 72% 78% at center, #000 42%, transparent 76%);
+  mask-image: radial-gradient(ellipse 72% 78% at center, #000 42%, transparent 76%);
+}
+
+.league-card > * {
+  position: relative;
+  z-index: 1;
 }
 
 .league-card-country {
@@ -146,7 +167,6 @@ button {
 .league-card-start {
   transform: translateY(-3px) scale(1.02);
   border-color: #fcd34d;
-  background: color-mix(in srgb, var(--card-wash) 92%, black 8%);
   box-shadow:
     inset 5px 0 0 #fcd34d,
     0 0 0 2px #fcd34d,
@@ -156,11 +176,19 @@ button {
 .league-card-hover {
   transform: translateY(-6px) scale(1.03);
   border-color: var(--card-accent);
-  background: color-mix(in srgb, var(--card-wash) 96%, white 4%);
   box-shadow:
     inset 5px 0 0 var(--card-accent),
     0 0 0 2px var(--card-accent),
     0 22px 48px color-mix(in srgb, var(--card-accent) 32%, transparent);
+}
+
+.league-card-start::before {
+  opacity: 0.32;
+}
+
+.league-card-hover::before {
+  opacity: 0.48;
+  transition: opacity 280ms ease;
 }
 
 .league-card-start.league-card-hover {
@@ -173,26 +201,40 @@ button {
 .league-card[data-card="epl"] {
   --card-accent: #fcd34d;
   --card-wash: #0a3a28;
+  --card-logo: url("/premierleague.png");
+  --card-logo-size: 150%;
+  --card-logo-pos: center 22%;
 }
 
 .league-card[data-card="laliga"] {
   --card-accent: #e8c547;
   --card-wash: #7a3a0c;
+  --card-logo: url("/laliga.png");
+  --card-logo-size: 112%;
 }
 
 .league-card[data-card="seriea"] {
   --card-accent: #f4f7f4;
   --card-wash: #6b1515;
+  --card-logo: url("/seriea.png");
+  --card-logo-size: 112%;
+  --card-logo-pos: center 18%;
 }
 
 .league-card[data-card="bundesliga"] {
   --card-accent: #f4f7ff;
   --card-wash: #152444;
+  --card-logo: url("/bundesliga.png");
+  --card-logo-size: 128%;
+  --card-logo-pos: center 46%;
 }
 
 .league-card[data-card="ligue1"] {
   --card-accent: #f6f0ff;
   --card-wash: #2e1848;
+  --card-logo: url("/ligue1.png");
+  --card-logo-size: 120%;
+  --card-logo-pos: center 36%;
 }
 
 .kit-face {

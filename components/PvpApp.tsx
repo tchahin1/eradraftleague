@@ -21,6 +21,7 @@ import {
   type PvpPlayerPublic,
   type PvpRoomPublic,
 } from "@/lib/pvp";
+import { trackModePlayed } from "@/lib/analytics";
 import { inviteUrl, partyHost } from "@/lib/pvp-client";
 import { usePvpRoom } from "@/lib/usePvpRoom";
 import type { ClubSeason, FormationId, PlayerSeason } from "@/lib/types";
@@ -126,6 +127,17 @@ export function PvpApp({ initialRoom, onLeave }: Props) {
     });
   }, [status, roomCode, send, creatingLeague]);
 
+  const pvpMatchStarted = useRef(false);
+  useEffect(() => {
+    if (!inMatch) {
+      pvpMatchStarted.current = false;
+      return;
+    }
+    if (pvpMatchStarted.current) return;
+    pvpMatchStarted.current = true;
+    trackModePlayed("PvP");
+  }, [inMatch]);
+
   const copyLink = async () => {
     if (!link) return;
     try {
@@ -219,46 +231,48 @@ export function PvpApp({ initialRoom, onLeave }: Props) {
 
   if (!bothHere) {
     return (
-      <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col justify-start gap-5 px-6 pt-20 pb-10">
-        <BackButton onClick={leave} label="Leave room" />
-        <p className="text-xs font-semibold uppercase tracking-[0.35em] text-amber-300">
-          {leagueInfo?.name ?? "Waiting"}
-        </p>
-        <h1 className="text-5xl font-black tracking-[0.2em] text-white">{room.code}</h1>
-        <p className="text-lg text-emerald-100/80">Send this link. Draft starts when they join.</p>
-        <div className="flex flex-wrap gap-2">
-          <button
-            type="button"
-            onClick={copyLink}
-            className="rounded-2xl bg-amber-300 px-5 py-3 font-black uppercase tracking-widest text-emerald-950"
-          >
-            {copied ? "Copied" : "Copy invite"}
-          </button>
-        </div>
-        <p className="break-all text-sm text-emerald-100/55">{link}</p>
-        <label className="mt-2 flex max-w-sm flex-col gap-1 text-sm text-emerald-100/80">
-          Your club name
-          <input
-            value={teamName}
-            placeholder="Club name"
-            onChange={(event) => {
-              setNameDraft(event.target.value);
-              send({ type: "set-profile", teamName: event.target.value });
-            }}
-            className="rounded-xl border border-white/15 bg-emerald-950/70 px-3 py-2 text-white outline-none ring-amber-300/40 focus:ring-2 placeholder:text-white/35"
-          />
-        </label>
-        {you ? (
-          <div className="relative z-40">
-            <KitPicker kit={yourKit} opponentKit={opponent?.kit} onChange={changeKit} />
+      <main className="mx-auto flex min-h-screen w-full max-w-xl flex-col px-6 py-20">
+        <div className="my-auto flex w-full flex-col gap-5">
+          <BackButton onClick={leave} label="Leave room" />
+          <p className="text-xs font-semibold uppercase tracking-[0.35em] text-amber-300">
+            {leagueInfo?.name ?? "Waiting"}
+          </p>
+          <h1 className="text-5xl font-black tracking-[0.2em] text-white">{room.code}</h1>
+          <p className="text-lg text-emerald-100/80">Send this link. Draft starts when they join.</p>
+          <div className="flex flex-wrap gap-2">
+            <button
+              type="button"
+              onClick={copyLink}
+              className="rounded-2xl bg-amber-300 px-5 py-3 font-black uppercase tracking-widest text-emerald-950"
+            >
+              {copied ? "Copied" : "Copy invite"}
+            </button>
           </div>
-        ) : null}
-        {status === "closed" ? (
-          <p className="text-sm text-amber-200">Reconnecting to the room. Your kit choice is kept and sends when it’s back.</p>
-        ) : null}
-        {youHost && !room.leagueId ? (
-          <p className="text-sm text-amber-200">This room has no league yet. Leave and create a new one.</p>
-        ) : null}
+          <p className="break-all text-sm text-emerald-100/55">{link}</p>
+          <label className="mt-2 flex max-w-sm flex-col gap-1 text-sm text-emerald-100/80">
+            Your club name
+            <input
+              value={teamName}
+              placeholder="Club name"
+              onChange={(event) => {
+                setNameDraft(event.target.value);
+                send({ type: "set-profile", teamName: event.target.value });
+              }}
+              className="rounded-xl border border-white/15 bg-emerald-950/70 px-3 py-2 text-white outline-none ring-amber-300/40 focus:ring-2 placeholder:text-white/35"
+            />
+          </label>
+          {you ? (
+            <div className="relative z-40">
+              <KitPicker kit={yourKit} opponentKit={opponent?.kit} onChange={changeKit} />
+            </div>
+          ) : null}
+          {status === "closed" ? (
+            <p className="text-sm text-amber-200">Reconnecting to the room. Your kit choice is kept and sends when it’s back.</p>
+          ) : null}
+          {youHost && !room.leagueId ? (
+            <p className="text-sm text-amber-200">This room has no league yet. Leave and create a new one.</p>
+          ) : null}
+        </div>
       </main>
     );
   }

@@ -31,6 +31,7 @@ import {
   simulateSeason,
   startSeason,
 } from "@/lib/simulate";
+import { trackModePlayed } from "@/lib/analytics";
 import { clearGame, emptyGame, loadGame, peekSavedGame, saveGame } from "@/lib/storage";
 import type { KitChoice } from "@/lib/kits";
 import type { FormationId, GameState, PlayerSeason, SimMode } from "@/lib/types";
@@ -268,6 +269,7 @@ export function GameApp() {
     );
     const league =
       mode === "quick" ? simulateSeason(playerTeam, opponents) : startSeason(playerTeam, opponents);
+    trackModePlayed("Single player league");
     setState((current) => ({ ...current, kit: kitRef.current, phase: "season", league }));
   };
 

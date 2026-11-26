@@ -15,6 +15,8 @@ export type KitChoice = {
   color: KitColorId;
   secondary: KitColorId;
   pattern: KitPatternId;
+  /** Lettering on the shirt. Omitted kits keep automatic black or white. */
+  text?: KitColorId;
 };
 
 export type KitSwatch = {
@@ -73,14 +75,21 @@ function defaultSecondary(color: KitColorId): KitColorId {
   return "white";
 }
 
+function readText(value: unknown, fallback: KitColorId | undefined): KitColorId | undefined {
+  if (isKitColor(value)) return value;
+  return isKitColor(fallback) ? fallback : undefined;
+}
+
 export function readKit(value: unknown, fallback: KitChoice = DEFAULT_HOME_KIT): KitChoice {
   if (!value || typeof value !== "object") return fallback;
   const raw = value as Partial<KitChoice>;
   const color = isKitColor(raw.color) ? raw.color : fallback.color;
+  const text = readText(raw.text, fallback.text);
   return {
     color,
     secondary: isKitColor(raw.secondary) ? raw.secondary : defaultSecondary(color),
     pattern: isKitPattern(raw.pattern) ? raw.pattern : fallback.pattern,
+    ...(text ? { text } : {}),
   };
 }
 
@@ -94,14 +103,23 @@ function inkFor(hex: string) {
   return luma > 164 ? "#0f172a" : "#f8fafc";
 }
 
+/** Shirt lettering: the player's pick, or black/white chosen for the main colour. */
+export function kitTextId(choice: KitChoice | undefined, fallback: KitChoice = DEFAULT_HOME_KIT): KitColorId {
+  const kit = readKit(choice, fallback);
+  if (kit.text) return kit.text;
+  const main = COLOR_BY_ID.get(kit.color) ?? KIT_COLORS[0]!;
+  return inkFor(main.hex) === "#0f172a" ? "black" : "white";
+}
+
 export function kitStyle(choice: KitChoice | undefined, fallback: KitChoice = DEFAULT_HOME_KIT): KitStyle {
   const kit = readKit(choice, fallback);
   const main = COLOR_BY_ID.get(kit.color) ?? KIT_COLORS[0]!;
   const trim = COLOR_BY_ID.get(kit.secondary) ?? KIT_COLORS[4]!;
+  const ink = COLOR_BY_ID.get(kitTextId(kit, fallback)) ?? KIT_COLORS[4]!;
   return {
     primary: main.hex,
     secondary: trim.hex,
-    text: inkFor(main.hex),
+    text: ink.hex,
     label: main.label,
     name: main.name,
   };

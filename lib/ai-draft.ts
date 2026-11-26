@@ -1,16 +1,12 @@
-import {
-  applyDraftPlacement,
-  autoPlacePlayer,
-  pickRandomOffer,
-  playerCanBePicked,
-} from "./draft";
+import { applyDraftPlacement, firstOpenBenchIndex, pickRandomOffer, playerCanBePicked } from "./draft";
 import {
   BENCH_SIZE,
-  compatibleSlotIds,
   emptyXi,
+  effectiveOverall,
   FORMATIONS,
   hasBackupGk,
   isDraftComplete,
+  positionPenalty,
 } from "./formations";
 import { serializeSquad, type PvpSquad } from "./pvp";
 import type { ClubSeason, Formation, PlayerSeason } from "./types";
@@ -22,32 +18,64 @@ function bestOverall(players: PlayerSeason[]): PlayerSeason | null {
   return [...players].sort((a, b) => b.overall - a.overall || a.name.localeCompare(b.name))[0] ?? null;
 }
 
+function isGoalkeeper(player: PlayerSeason) {
+  return player.group === "GK" || player.slot === "GK";
+}
+
+/** Exact role, or a close cousin. Anything worse waits for a later offer. */
+const MIN_STARTING_FIT = -1;
+
+function bestSlotFor(player: PlayerSeason, formation: Formation, xi: Record<string, PlayerSeason | null>) {
+  const keeper = isGoalkeeper(player);
+  let best: { slotId: string; score: number; penalty: number } | null = null;
+  for (const slot of formation.slots) {
+    if (xi[slot.id]) continue;
+    if ((slot.kind === "GK") !== keeper) continue;
+    const penalty = positionPenalty(player.slot, slot.kind, formation);
+    if (penalty < MIN_STARTING_FIT) continue;
+    const score = effectiveOverall(player, slot.kind, formation);
+    if (!best || score > best.score || (score === best.score && penalty > best.penalty)) {
+      best = { slotId: slot.id, score, penalty };
+    }
+  }
+  return best;
+}
+
+/** Best player for an open role, then the role they actually fit. Keepers stay in goal. */
 function chooseAiPick(
   players: PlayerSeason[],
   formation: Formation,
   xi: Record<string, PlayerSeason | null>,
   bench: (PlayerSeason | null)[],
-): PlayerSeason | null {
+): { player: PlayerSeason; target: { type: "xi"; slotId: string } | { type: "bench"; index: number } } | null {
   const eligible = players.filter((player) => playerCanBePicked(player, formation, xi, bench));
   if (eligible.length === 0) return null;
 
-  const xiOpen = formation.slots.some((slot) => !xi[slot.id]);
-  const needStarterGk = !Object.values(xi).some((player) => player?.group === "GK");
-  const xiFits = eligible.filter((player) => compatibleSlotIds(player, formation, xi).length > 0);
+  let best: { player: PlayerSeason; slotId: string; score: number; penalty: number } | null = null;
+  for (const player of eligible) {
+    const slot = bestSlotFor(player, formation, xi);
+    if (!slot) continue;
+    if (
+      !best ||
+      slot.score > best.score ||
+      (slot.score === best.score && slot.penalty > best.penalty) ||
+      (slot.score === best.score && slot.penalty === best.penalty && player.overall > best.player.overall)
+    ) {
+      best = { player, slotId: slot.slotId, score: slot.score, penalty: slot.penalty };
+    }
+  }
+  if (best) return { player: best.player, target: { type: "xi", slotId: best.slotId } };
 
-  if (xiOpen && needStarterGk) {
-    const gk = bestOverall(xiFits.filter((player) => player.group === "GK"));
-    if (gk) return gk;
-  }
-  if (xiOpen) {
-    const starter = bestOverall(xiFits);
-    if (starter) return starter;
-  }
+  const benchIndex = firstOpenBenchIndex(bench);
+  if (benchIndex < 0) return null;
   if (!hasBackupGk(bench)) {
-    const backupGk = bestOverall(eligible.filter((player) => player.group === "GK"));
-    if (backupGk) return backupGk;
+    const keeper = bestOverall(eligible.filter(isGoalkeeper));
+    if (keeper) return { player: keeper, target: { type: "bench", index: benchIndex } };
+    if (formation.slots.every((slot) => xi[slot.id])) return null;
   }
-  return bestOverall(eligible);
+  const reserve = bestOverall(eligible.filter((player) => !isGoalkeeper(player))) ?? bestOverall(eligible);
+  if (!reserve) return null;
+  return { player: reserve, target: { type: "bench", index: benchIndex } };
 }
 
 export function randomAiName(): string {
@@ -76,8 +104,9 @@ export function autoDraftSquad(clubSeasons: ClubSeason[], teamName = "AI XI"): P
       bench,
     );
     if (!offer) return serializeSquad(teamName, formation.id, xi, bench);
-    const pick = chooseAiPick(offer.players, formation, xi, bench);
-    const target = pick ? autoPlacePlayer(pick, formation, xi, bench) : null;
+    const choice = chooseAiPick(offer.players, formation, xi, bench);
+    const pick = choice?.player;
+    const target = choice?.target;
     if (!pick || !target) {
       usedClubSeasons = [...usedClubSeasons, `${offer.clubKey}::${offer.season}`];
       continue;

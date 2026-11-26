@@ -2,7 +2,7 @@
 
 import { useCallback, useMemo, useState } from "react";
 import { FORMATION_BY_ID } from "@/lib/formations";
-import { DEFAULT_AWAY_KIT, DEFAULT_HOME_KIT, kitStyle, type KitChoice } from "@/lib/kits";
+import { DEFAULT_AWAY_KIT, DEFAULT_HOME_KIT, type KitChoice } from "@/lib/kits";
 import { KitFace } from "./KitFace";
 import { squadToXiRecord, type PvpMatch, type PvpSquad } from "@/lib/pvp";
 import type { GoalScorer } from "@/lib/types";
@@ -131,8 +131,7 @@ export function PvpMatchScreen({
         <div className="mt-6 grid grid-cols-[1fr_auto_1fr] items-start gap-4">
           <div className="text-right">
             <div
-              className="text-lg font-black leading-tight"
-              style={{ color: kitStyle(match.homeKit, DEFAULT_HOME_KIT).label }}
+              className={`text-lg font-black leading-tight ${match.homeId === youId ? "text-amber-200" : "text-white"}`}
             >
               {match.homeName}
             </div>
@@ -145,8 +144,7 @@ export function PvpMatchScreen({
           </div>
           <div className="text-left">
             <div
-              className="text-lg font-black leading-tight"
-              style={{ color: kitStyle(match.awayKit, DEFAULT_AWAY_KIT).label }}
+              className={`text-lg font-black leading-tight ${match.awayId === youId ? "text-amber-200" : "text-white"}`}
             >
               {match.awayName}
             </div>

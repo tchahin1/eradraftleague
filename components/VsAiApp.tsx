@@ -18,6 +18,7 @@ import {
   type PvpMatch,
 } from "@/lib/pvp";
 import { DEFAULT_HOME_KIT, kitAwayFrom, type KitChoice } from "@/lib/kits";
+import { trackModePlayed } from "@/lib/analytics";
 import { simulateMatch } from "@/lib/simulate";
 import type { FormationId, PlayerSeason } from "@/lib/types";
 import { BackButton } from "./BackButton";
@@ -194,6 +195,7 @@ export function VsAiApp({ onLeave }: Props) {
       homeKit: chosen,
       awayKit: kitAwayFrom(chosen),
     });
+    trackModePlayed("Player vs AI");
     setPhase("match");
   };
 
